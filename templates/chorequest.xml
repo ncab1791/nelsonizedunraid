@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>chorequest</Name>
+  <!-- No published image: this runs the stock Node image and loads the Chore Quest
+       server files from appdata (see the nelsonizedunraid README). -->
+  <Repository>node:22-alpine</Repository>
+  <Registry>https://hub.docker.com/_/node</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/ncab1791/nelsonizedunraid#chore-quest-on-unraid</Support>
+  <Project>https://github.com/ncab1791/nelsonizedunraid#chore-quest-on-unraid</Project>
+  <Overview>Chore Quest server: the home base for the Chore Quest kid app (chores, stars, a pet dragon, stickers and a prize shop) and the Chore Quest Parent app (approve chores from notifications, hand out prizes, edit chores and prizes).[br][br]
+[b]Before installing:[/b] copy the [b]server[/b] and [b]web[/b] folders from the Chore Quest download into the App files folder (default /mnt/user/appdata/chorequest/app). See the nelsonizedunraid README.[br][br]
+Set PARENT_PASSWORD; the parent app signs in with it. Everything is saved in a single state.json in the Data folder. The chore day rolls over at midnight in your Unraid time zone.[br][br]
+The WebUI is the parent dashboard; the kid version is at /kid. Keep it on your LAN or reach it over a VPN; if you put it behind a reverse proxy, turn proxy buffering off so live updates work.</Overview>
+  <Category>Productivity: Tools: Other:</Category>
+  <WebUI>http://[IP]:[PORT:8787]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/ncab1791/nelsonizedunraid/main/templates/chorequest.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/ncab1791/nelsonizedunraid/main/icons/chorequest.png</Icon>
+  <ExtraParams>--restart=unless-stopped --health-cmd="wget -qO- http://127.0.0.1:8787/api/health || exit 1" --health-interval=60s --health-timeout=5s --health-retries=3</ExtraParams>
+  <PostArgs>node /app/server/server.js</PostArgs>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>The Chore Quest server files (server/server.js and the web folder) copied into the App files folder.</Requires>
+
+  <Config Name="WebUI Port" Target="8787" Default="8787" Mode="tcp" Description="Port the kid and parent apps connect to, e.g. 192.168.1.10:8787." Type="Port" Display="always" Required="true" Mask="false">8787</Config>
+  <Config Name="PARENT_PASSWORD" Target="PARENT_PASSWORD" Default="" Mode="" Description="Password for the Chore Quest Parent app. The container won't start without it." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/chorequest/data" Mode="rw" Description="Where state.json is saved: stars, chores, prizes, paired devices. Back this up." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/chorequest/data</Config>
+  <Config Name="App files" Target="/app" Default="/mnt/user/appdata/chorequest/app" Mode="ro" Description="Must contain server/server.js and web/kid.html + web/parent.html. Replace these files and restart to update." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/chorequest/app</Config>
+  <Config Name="NTFY_URL" Target="NTFY_URL" Default="" Mode="" Description="Optional: also send alerts to an ntfy topic, e.g. http://192.168.1.10:8080/chorequest" Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="NTFY_TOKEN" Target="NTFY_TOKEN" Default="" Mode="" Description="Optional ntfy access token." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+</Container>
