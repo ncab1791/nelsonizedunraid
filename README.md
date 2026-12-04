@@ -167,7 +167,7 @@ There's no published image. The template runs the stock `node:22-alpine` image a
    ls chorequest/app/server/server.js chorequest/app/web
    ```
 
-   The `ls` should show `server.js` and `kid.html  parent.html`.
+   The `ls` should show `server.js` and `dragon.js  kid.html  parent.html`.
 
 2. **Install the template** (`chorequest` under User templates). Set `PARENT_PASSWORD`. You don't need to set a time zone: Unraid passes its own `TZ` to the container, and the chore day rolls over at midnight in that zone.
 3. Open `http://<unraid-ip>:8787/api/health`. It should answer `{"ok":true,...}`.
