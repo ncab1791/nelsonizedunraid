@@ -12,7 +12,7 @@ Unraid 6.10 and later no longer has a "Template Repositories" box, so you copy t
    cd /boot/config/plugins/dockerMan/templates-user && \
    for f in project-nomad:nomad_admin nomad-mysql:nomad-mysql nomad-redis:nomad-redis \
             nomad-dozzle:nomad_dozzle nomad-disk-collector:nomad_disk_collector \
-         textymcspeechy:textymcspeechy-piper; do
+         textymcspeechy:textymcspeechy-piper chorequest:chorequest; do
      wget -q -O "my-${f#*:}.xml" "https://raw.githubusercontent.com/ncab1791/nelsonizedunraid/main/templates/${f%%:*}.xml" \
        && echo "got ${f#*:}"
    done
@@ -32,6 +32,7 @@ Re-run the command to pull updated templates. It overwrites the saved template, 
 | [`nomad-dozzle.xml`](templates/nomad-dozzle.xml) | `nomad_dozzle` | Log viewer for NOMAD (optional) |
 | [`nomad-disk-collector.xml`](templates/nomad-disk-collector.xml) | `nomad_disk_collector` | Disk-usage info for NOMAD's UI (optional) |
 | [`textymcspeechy.xml`](templates/textymcspeechy.xml) | `textymcspeechy-piper` | Piper engine for TextyMcSpeechy voice training (NVIDIA GPU) |
+| [`chorequest.xml`](templates/chorequest.xml) | `chorequest` | Chore Quest server for the kid and parent chore apps |
 
 ---
 
@@ -145,3 +146,36 @@ While training runs, TensorBoard is at `http://<unraid-ip>:6006`. Finished voice
 
 - The container runs as root, matching the Unraid terminal, so files the scripts and the container create don't fight over permissions. If you browse the folder over SMB and can't edit files, run **Tools → New Permissions** on the appdata share.
 - The `tts.sh` voice tester plays audio with `aplay`, which won't work on a headless server. Copy the generated `.wav` off the server to listen.
+
+---
+
+## Chore Quest on Unraid
+
+Chore Quest is a chore game for kids: chores earn stars, stars grow a pet dragon and buy prizes. It has three parts: a kid Android app, a parent Android app, and this server, which keeps everything in one place and sends live updates and notifications to both apps.
+
+There's no published image. The template runs the stock `node:22-alpine` image and loads the server files from appdata, so there's nothing to build.
+
+### Setup
+
+1. **Copy the server files.** From the Chore Quest download (`ChoreQuest-server-and-source.zip`), copy the `server` and `web` folders into `/mnt/user/appdata/chorequest/app`. Over SMB, that's the `appdata` share. From the Unraid terminal, after copying the zip to the `appdata` share:
+
+   ```bash
+   cd /mnt/user/appdata
+   unzip -o ChoreQuest-server-and-source.zip 'chorequest/server/*' 'chorequest/web/*'
+   mkdir -p chorequest/app && cp -r chorequest/server chorequest/web chorequest/app/ \
+     && rm -rf chorequest/server chorequest/web
+   ls chorequest/app/server/server.js chorequest/app/web
+   ```
+
+   The `ls` should show `server.js` and `dragon.js  kid.html  parent.html`.
+
+2. **Install the template** (`chorequest` under User templates). Set `PARENT_PASSWORD`. You don't need to set a time zone: Unraid passes its own `TZ` to the container, and the chore day rolls over at midnight in that zone.
+3. Open `http://<unraid-ip>:8787/api/health`. It should answer `{"ok":true,...}`.
+4. **Parent app:** sign in with `<unraid-ip>:8787` and the password. Then go to Settings → **Connect a kid device** to get a 6-digit code for the kid app.
+
+### Notes
+
+- **Data:** everything is in `/mnt/user/appdata/chorequest/data/state.json`. Back up that folder.
+- **Updating:** replace the files in `app/server` and `app/web` and restart the container. **Check for Updates** only updates Node itself.
+- **Away from home:** the parent app gets notifications over a live connection to this server, so your phone has to reach it. Use a VPN (Tailscale, WireGuard), or a reverse proxy with HTTPS and buffering off. In nginx / Nginx Proxy Manager that's `proxy_buffering off;`.
+- **ntfy (optional):** set `NTFY_URL` under advanced settings to also post alerts to an ntfy topic.
